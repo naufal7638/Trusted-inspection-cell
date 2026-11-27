@@ -65,7 +65,7 @@
   </div>
   <div class="card">
     <h4>Summary</h4>
-    <p style="margin:0">A fixed camera looks at a board and checks for missing screws, cracks and scratches. A <b>behaviour tree</b> controls every step. Simple fixed rules check the photo quality and whether each screw is there. A <b>Gemma 3 4B</b> AI model runs on the laptop itself (no internet) and is only asked about small close-ups. On 26 new real photos, our system was <b>85% correct and let 0 of 16 faulty boards through</b>. A trained classifier was 77% correct (1 let through), and Gemma used alone was 46% correct (12 let through).</p>
+    <p style="margin:0">A fixed camera inspects the board and checks for missing screws, cracks and scratches. A <b>behaviour tree</b> controls every step. Simple fixed rules check the photo quality and whether each screw is there. A <b>Gemma 3 4B</b> AI model runs on the laptop itself (no internet) and is only asked about small close-ups. On 26 new real photos, our system was <b>85% correct and let 0 of 16 faulty boards through</b>. A trained classifier was 77% correct (1 let through), and Gemma used alone was 46% correct (12 let through).</p>
   </div>
 </div>
 
@@ -84,7 +84,7 @@
 ollama pull gemma3:4b                              # one time; works offline after this
 python experiment.py --name real --train data/real/train --test data/real/test --part cardboard_board
 python -m pytest                                   # safety tests, no AI model needed</pre>
-<p><b>Who did what in the repository.</b> Naufal set up the repository and pushed the first full version of the system, the experiments and the Kaggle notebook. Ali prepared the dataset: he built the test board, made the defects, took the photos and sorted them into training and test sets. Faiz added the report folder and six improvement commits, listed below. The full history can be seen with <code>git log progress-v1</code>.</p>
+<p><b>Who did what in the repository.</b> Naufal set up the repository and pushed the first full version of the system, the experiments and the Kaggle notebook. Ali prepared the dataset: took the photos and sorted them into training and test sets. Faiz built the test board and made the defects and added the report folder. The full history can be seen with <code>git log progress-v1</code>.</p>
 <h3>1.1 Improvements made since the first version</h3>
 <table>
   <tr><th style="width:28%">Change</th><th>Why it matters</th></tr>
@@ -223,13 +223,13 @@ python -m pytest                                   # safety tests, no AI model n
 <h3>4.3 What we learned and how the system handles faults</h3>
 <p>Version 1 used a surface prompt written for metal plates and rejected all 8 good boards (65% accuracy, but still 0 of 16 faulty boards let through). A prompt written for cardboard, chosen using training photos only, gave version 2. Before that, Gemma checked the screws itself but called turned screws "empty", so the screw check was moved to simple code. We also tested faults for real. Ollama ran out of memory twice; we fixed this by limiting its memory and restarting it every 20 calls. On an 8 GB laptop each AI call took 12–238 s, so the first calls went over the 120 s limit. In both cases the system stopped calling the model and sent every part to a person. No part was passed or rejected without a working check. These cases led to the warm-up and timeout improvements in Section 1.1.</p>
 
-<h2>5. Member contribution declaration</h2>
+<h2>5.0 Member contribution declaration</h2>
 <p>We declare that the work in this report and repository is our own, that the contributions below are correct, and that every member has commits in the repository at tag <code>progress-v1</code>.</p>
 <table class="sig keep">
   <tr><th style="width:21%">Name</th><th style="width:10%">Matric no.</th><th>Contribution</th><th style="width:19%">Signature</th><th style="width:10%">Date</th></tr>
-  <tr><td>Muhammad Naufal Hakimi bin Irwan Affandi</td><td>2313141</td><td style="font-size:8pt">Baselines B1 and B2; experiment runner and report generator; real and synthetic experiments with error analysis; safety tests; Kaggle notebook and Writeup; GitHub repository, README and <code>progress-v1</code> tag</td><td></td><td></td></tr>
-  <tr><td>Ali Ridha bin Muhammad Aminudin</td><td>2316137</td><td style="font-size:8pt">Real dataset (test board, defects, 40 photos + 15 calibration photos, train/test split); synthetic dataset generator; Kaggle dataset; demo video</td><td></td><td></td></tr>
-  <tr><td>Muhammad Faiz Izwan bin Nor Effendi</td><td>2313509</td><td style="font-size:8pt">System design (behaviour tree); part layout and region cropping; screw check; photo-quality check; Gemma connection; answer checker and decision rules; prompt development; operator dashboard; live webcam station; repository improvements and automatic tests; progress report</td><td></td><td></td></tr>
+  <tr><td>Muhammad Naufal Hakimi bin Irwan Affandi</td><td>2313141</td><td style="font-size:8pt">Baselines B1 and B2; experiment runner and report generator; real and synthetic experiments with error analysis; safety tests; Kaggle notebook and Writeup; GitHub repository, README and <code>progress-v1</code> tag, answer checker and decision rules; prompt development; operator dashboard</td><td></td><td>27 November 2026</td></tr>
+  <tr><td>Ali Ridha bin Muhammad Aminudin</td><td>2316137</td><td style="font-size:8pt">Real dataset (test board, defects, 40 photos + 15 calibration photos, train/test split); synthetic dataset generator; Kaggle dataset; demo video</td><td></td><td>27 November 2026</td></tr>
+  <tr><td>Muhammad Faiz Izwan bin Nor Effendi</td><td>2313509</td><td style="font-size:8pt">System design (behaviour tree); part layout and region cropping; screw check; photo-quality check; Gemma connection; live webcam station; repository improvements and automatic tests; progress report</td><td></td><td>27 November 2026</td></tr>
 </table>
 <p class="small"><b>References.</b> [1] Gemma Team, "Gemma 3 Technical Report", Google DeepMind, 2025. [2] py_trees: behaviour trees in Python, splintered-reality/py_trees. [3] Ollama: local LLM runtime, ollama.com. [4] Kaggle, "Build with AI: Smart Automation, Robotics, and Vision", GDG Windsor, 2026.</p>
 
