@@ -149,7 +149,9 @@ def test_model_server_down_routes_to_review(tmp_path, samples):
     cell.source.images = [samples / "good_01.png"]
     [part] = run_all(cell, tree)
     assert part.decision is Decision.REVIEW
-    assert "unreachable" in part.reason
+    # Linux refuses the connection at once ("unreachable"); Windows can drop it silently until
+    # the timeout. Either way the part must go to a human, never to the line.
+    assert "unreachable" in part.reason or "did not answer" in part.reason
 
 
 # --- audit + operator override ---
@@ -234,3 +236,78 @@ def test_confirmed_hole_skips_the_ai(tmp_path, samples, presence_model):
     [part] = run_all(cell, build_tree(cell))
     assert part.decision is Decision.REJECT and "presence check" in part.reason
     assert calls == []
+
+
+# --- hedged answers, warm-up, report statistics ---
+
+@pytest.mark.parametrize(
+    "raw, msg",
+    [
+        ("A screw or maybe a hole.\nANSWER: SCREW or EMPTY", "both SCREW and EMPTY"),
+        ("Hard to say.\nANSWER: EMPTY / SCREW", "both EMPTY and SCREW"),
+        ("A dark hole.\nANSWER: EMPTY\nOn second thought a screw head.\nANSWER: SCREW", "answered EMPTY then SCREW"),
+    ],
+)
+def test_validator_rejects_hedged_answers(raw, msg):
+    # The first-word regex alone would read these as a confident answer (SCREW = OK).
+    with pytest.raises(ValidationError, match=msg):
+        parse_region_answer(raw, SCREW)
+
+
+def test_validator_still_accepts_the_prompt_hint_text():
+    # The prompt itself suggests "ANSWER: SCREW   (a screw head is installed)"; lower-case
+    # words in the hint must not count as a second answer.
+    r = parse_region_answer("A plain dark round hole.\nANSWER: EMPTY   (the hole has no screw)", SCREW)
+    assert r.answer == "EMPTY"
+
+
+def test_warm_up_reports_an_unreachable_model():
+    from cell.vlm import VLMError
+
+    vlm = OllamaVLM(replace(CellConfig(), ollama_url="http://127.0.0.1:9"))
+    with pytest.raises(VLMError, match="warm-up failed"):
+        vlm.warm_up(timeout_s=2)
+
+
+def test_wilson_interval_is_honest_about_small_samples():
+    from experiments.report import ci, wilson
+
+    lo, hi = wilson(0, 16)
+    assert lo == 0.0 and 0.19 < hi < 0.20  # "0/16 escaped" still allows up to ~19%
+    lo, hi = wilson(16, 16)
+    assert 0.80 < lo < 0.81 and hi == 1.0
+    assert ci(22, 26) == "85% [66-94%]"
+
+
+@pytest.mark.parametrize("model_file", sorted(p.name for p in __import__("pathlib").Path("models").glob("presence*.json")))
+def test_every_shipped_presence_model_loads_and_runs(model_file, samples):
+    # models/presence.json was fitted before the 3rd feature existed and crashed run.py's
+    # default dry run; every shipped model must load and score a crop.
+    from pathlib import Path
+
+    from cell.presence import PresenceModel
+
+    model = PresenceModel.load(Path("models") / model_file)
+    state, p = model.check(samples / "good_01.png", SCREW)
+    assert state in ("SCREW", "EMPTY", "UNSURE") and 0.0 <= p <= 1.0
+
+
+def test_default_presence_model_finds_the_empty_hole(samples):
+    from pathlib import Path
+
+    from cell.presence import PresenceModel
+
+    model = PresenceModel.load(Path("models/presence.json"))
+    screws = [r for r in PART_SPEC if r.kind == "screw"]
+    states = {r.name: model.check(samples / "missing_screw_02.png", r)[0] for r in screws}
+    assert states["screw bottom-right"] == "EMPTY"
+    assert [s for n, s in states.items() if n != "screw bottom-right"] == ["SCREW"] * 3
+
+
+def test_presence_model_with_mismatched_lengths_is_refused(tmp_path):
+    from cell.presence import PresenceModel
+
+    bad = tmp_path / "bad.json"
+    bad.write_text(json.dumps({"weights": [1, 2, 3], "bias": 0, "mean": [0, 0], "scale": [1, 1]}))
+    with pytest.raises(ValueError, match="3 weights, 2 means"):
+        PresenceModel.load(bad)
