@@ -44,6 +44,17 @@ def parse_region_answer(raw: str, region: Region) -> RegionResult:
     allowed = (OK_ANSWER[region.kind], DEFECT_ANSWER[region.kind])
     if answer not in allowed:
         raise ValidationError(f"AI answered {answer!r} for {region.name}, expected one of {allowed}")
+    # The regex reads only the first word, so "ANSWER: SCREW or EMPTY" would count as SCREW
+    # (OK) although the model never chose. Both allowed words in capitals on the ANSWER line,
+    # or an earlier ANSWER line with the other word, means the model hedged: reject it.
+    # (Lower-case words such as "(the hole has no screw)" are the prompt's own hint text.)
+    other = allowed[1] if answer == allowed[0] else allowed[0]
+    if re.search(rf"\b{other}\b", lines[-1]):
+        raise ValidationError(f"AI gave both {answer} and {other} for {region.name}")
+    for line in lines[:-1]:
+        earlier = ANSWER_LINE.match(line)
+        if earlier and earlier.group(1).upper() == other:
+            raise ValidationError(f"AI answered {other} then {answer} for {region.name}")
     # The description is required: it is the evidence an operator reads, and asking the
     # model to look before it answers is what makes the answer usable at all.
     description = " ".join(lines[:-1])[:MAX_DESCRIPTION_CHARS]
