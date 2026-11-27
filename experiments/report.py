@@ -1,6 +1,8 @@
 """Turn predictions.jsonl into report.md and a chart."""
 
 import json
+import math
+import sys
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -22,11 +24,27 @@ METHOD_TITLES = {
 def load(path: Path) -> list[dict]:
     if not path.exists():
         return []
-    return [json.loads(line) for line in path.read_text().splitlines() if line.strip()]
+    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines() if line.strip()]
 
 
 def pct(n: int, d: int) -> str:
     return f"{100 * n / d:.0f}% ({n}/{d})" if d else "-"
+
+
+def wilson(n: int, d: int, z: float = 1.96) -> tuple[float, float]:
+    """95% Wilson score interval for n successes out of d. Unlike n/d +- 1.96*SE it stays
+    inside 0..100% and is still informative at 0/16 or 16/16, which is what small test sets give."""
+    if not d:
+        return (0.0, 0.0)
+    p = n / d
+    centre = (p + z * z / (2 * d)) / (1 + z * z / d)
+    half = z * math.sqrt(p * (1 - p) / d + z * z / (4 * d * d)) / (1 + z * z / d)
+    return (max(0.0, centre - half), min(1.0, centre + half))
+
+
+def ci(n: int, d: int) -> str:
+    lo, hi = wilson(n, d)
+    return f"{100 * n / d:.0f}% [{100 * lo:.0f}-{100 * hi:.0f}%]" if d else "-"
 
 
 def metrics(rows: list[dict]) -> dict:
@@ -83,6 +101,20 @@ def write_report(out_dir: Path, info: dict) -> Path:
             f"{pct(*s['good_passed'])} | {pct(*s['false_reject'])} | {pct(*s['review'])} | {s['latency']:.1f}s |"
         )
 
+    lines += [
+        "",
+        "### How sure are these numbers? (95% Wilson intervals)",
+        "",
+        "The test set is small, so each rate is shown with the range it could plausibly have on new parts.",
+        "Read 0% escaped as \"no escapes seen\", not \"can never escape\".",
+        "",
+        "| Method | Accuracy | Escaped defects | Good parts falsely rejected |",
+        "|---|---|---|---|",
+    ]
+    for m in methods:
+        s = summary[m]
+        lines.append(f"| {METHOD_TITLES[m]} | {ci(*s['accuracy'])} | {ci(*s['escaped'])} | {ci(*s['false_reject'])} |")
+
     for m in methods:
         if len(by_method[m]) > len(shared):
             s = metrics(by_method[m])
@@ -105,7 +137,7 @@ def write_report(out_dir: Path, info: dict) -> Path:
     lines += [f"![comparison]({chart.name})", ""]
 
     report = out_dir / "report.md"
-    report.write_text("\n".join(lines))
+    report.write_text("\n".join(lines), encoding="utf-8")  # the tables use "↓": not in Windows' cp1252
     return report
 
 
@@ -130,3 +162,10 @@ def _chart(summary: dict, path: Path) -> None:
     fig.tight_layout()
     fig.savefig(path, dpi=150)
     plt.close(fig)
+
+
+if __name__ == "__main__":
+    # Rebuild report.md and comparison.png from saved predictions, without re-running any model:
+    #     python -m experiments.report results/real
+    out = Path(sys.argv[1])
+    print(write_report(out, json.loads((out / "info.json").read_text(encoding="utf-8"))))

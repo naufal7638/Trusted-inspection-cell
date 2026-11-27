@@ -19,6 +19,17 @@ A REVIEW on a defective part is safe (a human sees it) but costs operator time.
 | Baseline 2: naive Gemma (whole image) | 25% (10/40) | 100% (30/30) | 0% (0/30) | 100% (10/10) | 0% (0/10) | 0% (0/40) | 17.8s |
 | Ours: inspection cell | 95% (38/40) | 0% (0/30) | 100% (30/30) | 80% (8/10) | 20% (2/10) | 0% (0/40) | 86.9s |
 
+### How sure are these numbers? (95% Wilson intervals)
+
+The test set is small, so each rate is shown with the range it could plausibly have on new parts.
+Read 0% escaped as "no escapes seen", not "can never escape".
+
+| Method | Accuracy | Escaped defects | Good parts falsely rejected |
+|---|---|---|---|
+| Baseline 1: trained classifier | 65% [50-78%] | 33% [19-51%] | 40% [17-69%] |
+| Baseline 2: naive Gemma (whole image) | 25% [14-40%] | 100% [89-100%] | 0% [0-28%] |
+| Ours: inspection cell | 95% [83-99%] | 0% [0-11%] | 20% [6-51%] |
+
 Baseline 1: trained classifier on its full test set (n = 100): accuracy 65% (65/100), escaped defects 27% (20/75), good parts falsely rejected 60% (15/25).
 
 ## Decisions by true label (shared test images)

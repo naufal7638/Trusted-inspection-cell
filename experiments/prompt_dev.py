@@ -61,7 +61,7 @@ def main() -> None:
     cfg = CellConfig()
     prompts = {"current": PROMPTS["screw"]}
     if args.prompt_file:
-        prompts["candidate"] = args.prompt_file.read_text()
+        prompts["candidate"] = args.prompt_file.read_text(encoding="utf-8")
     crops = dev_crops(args.train, args.per_class)
     for name, prompt in prompts.items():
         right = 0

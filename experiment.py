@@ -51,7 +51,7 @@ def main() -> int:
     out.mkdir(parents=True, exist_ok=True)
     info_path = out / "info.json"
     if args.report_only:
-        print(write_report(out, json.loads(info_path.read_text())))
+        print(write_report(out, json.loads(info_path.read_text(encoding="utf-8"))))
         return 0
 
     cfg = replace(CellConfig(), **PART_QUALITY[args.part])
@@ -60,12 +60,12 @@ def main() -> int:
         "name": args.name, "train": str(args.train), "test": str(args.test),
         "n_train": len(train), "n_test": len(test), "model": cfg.model, "mock": args.mock, "part": args.part,
     }
-    info_path.write_text(json.dumps(info, indent=2))
+    info_path.write_text(json.dumps(info, indent=2), encoding="utf-8")
 
     preds = out / "predictions.jsonl"
     done = set()
     if preds.exists():
-        done = {(r["method"], r["image"]) for r in map(json.loads, preds.read_text().splitlines())}
+        done = {(r["method"], r["image"]) for r in map(json.loads, preds.read_text(encoding="utf-8").splitlines())}
 
     methods = args.methods.split(",")
     if args.mock and "naive_vlm" in methods:
@@ -83,7 +83,7 @@ def main() -> int:
         presence = calibrate(train, spec, label_of)
         presence.save(out / "presence.json")
         info["presence_train_accuracy"] = presence.train_accuracy
-        info_path.write_text(json.dumps(info, indent=2))
+        info_path.write_text(json.dumps(info, indent=2), encoding="utf-8")
         plan.append((InspectionCell(cfg, out / "runtime", presence, spec, mock=args.mock), vlm_test))
 
     for method, images in plan:
@@ -93,7 +93,7 @@ def main() -> int:
             label = label_of(path)
             row = {"method": method.name, "image": str(path), "label": label,
                    "expected": expected_decision(label).value, **timed(method, path)}
-            with preds.open("a") as f:
+            with preds.open("a", encoding="utf-8") as f:
                 f.write(json.dumps(row) + "\n")
             mark = "ok " if row["decision"] == row["expected"] else "XX "
             print(f"  [{i}/{len(todo)}] {mark}{path.name:24s} {row['decision']:7s} {row['latency_s']:6.1f}s  {row['reason'][:70]}", flush=True)
