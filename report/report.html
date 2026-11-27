@@ -4,18 +4,20 @@
 <meta charset="utf-8">
 <title>MCTA4364 Progress Report: Trusted Inspection Cell</title>
 <style>
-  @page { size: A4; margin: 15mm 16mm 16mm 16mm;
+  @page { size: A4; margin: 13mm 14mm 14mm 14mm;
     @bottom-center { content: "MCTA 4364 Project Progress Report · Trusted Inspection Cell · page " counter(page) " of " counter(pages); font: 8pt "Segoe UI", Arial, sans-serif; color: #6b6a64; } }
   :root { --ink: #1f1f1d; --muted: #55544f; --rule: #d9d8d2; --accent: #16294b; --gold: #b07d00; --fill: #f4f5f8; }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 9.6pt/1.42 "Segoe UI", Arial, sans-serif; color: var(--ink); background: #fff; }
+  body { margin: 0; font: 9.3pt/1.38 "Segoe UI", Arial, sans-serif; color: var(--ink); background: #fff; }
   h1 { font-size: 16.5pt; line-height: 1.2; margin: 0 0 2mm; color: var(--accent); }
   h2 { font-size: 11.6pt; margin: 4.2mm 0 1.6mm; color: var(--accent); border-bottom: 1.2pt solid var(--accent); padding-bottom: 0.6mm; break-after: avoid; }
   h3 { font-size: 10pt; margin: 2.8mm 0 1mm; color: var(--ink); break-after: avoid; }
   p { margin: 0 0 1.8mm; text-align: justify; }
   ul, ol { margin: 0 0 1.8mm; padding-left: 5mm; }
   li { margin: 0 0 0.6mm; }
-  table { border-collapse: collapse; width: 100%; margin: 1mm 0 2mm; font-size: 8.6pt; break-inside: avoid; }
+  table { border-collapse: collapse; width: 100%; margin: 1mm 0 2mm; font-size: 8.6pt; }
+  tr { break-inside: avoid; }
+  .keep { break-inside: avoid; }
   th, td { border: 0.6pt solid var(--rule); padding: 0.9mm 1.6mm; text-align: left; vertical-align: top; }
   th { background: var(--fill); font-weight: 600; }
   td.n, th.n { text-align: right; }
@@ -34,22 +36,19 @@
   .tag { display: inline-block; background: var(--accent); color: #fff; border-radius: 1mm; padding: 0 1.4mm; font-size: 8pt; font-weight: 600; }
   .kicker { font-size: 8.4pt; letter-spacing: .12em; text-transform: uppercase; color: var(--gold); font-weight: 700; margin-bottom: 1mm; }
   .note { border-left: 2.4pt solid var(--gold); background: #fbf6e8; padding: 1.4mm 2.4mm; margin: 1.5mm 0 2mm; font-size: 8.8pt; break-inside: avoid; }
-  .todo { background: #fff3c4; color: #5c4400; padding: 0 1mm; border-radius: 0.8mm; }
-  .placeholder { border: 1.2pt dashed #b9b8b1; border-radius: 2mm; height: 46mm; display: flex; align-items: center; justify-content: center; color: #6b6a64; font-size: 9pt; text-align: center; padding: 3mm; background: #fafaf8; }
   .two { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; align-items: start; }
   .sig td { height: 10mm; vertical-align: middle; }
-  .pb { break-before: page; }
   .small { font-size: 8.4pt; color: var(--muted); }
 </style>
 </head>
 <body>
 
 <div class="kicker">MCTA 4364 Machine Vision · Project Progress Report · Kaggle track</div>
-<h1>Trusted Inspection Cell: behaviour-tree control with a local vision-language model for screw and surface inspection</h1>
+<h1>Trusted Inspection Cell: checking screws and surface damage with a behaviour tree and a local AI model</h1>
 
 <div class="links">
   <b>GitHub repository:</b> <a href="https://github.com/naufal7638/Trusted-inspection-cell">https://github.com/naufal7638/Trusted-inspection-cell</a> &nbsp;<span class="tag">tag: progress-v1</span><br>
-  <b>Kaggle competition:</b> Build with AI: Smart Automation, Robotics, and Vision (GDG Windsor)<br>
+  <b>Kaggle competition:</b> Build with AI: Smart Automation, Robotics, and Vision (GDG Windsor), team <b>NOPAL</b><br>
   <b>Kaggle Writeup:</b> <a href="https://kaggle.com/competitions/build-with-ai-smart-automation-robotics-and-vision/writeups/trusted-inspection-cell">kaggle.com/competitions/build-with-ai-smart-automation-robotics-and-vision/writeups/trusted-inspection-cell</a><br>
   <b>Kaggle dataset:</b> <a href="https://www.kaggle.com/datasets/naufalhakimi04/trusted-inspection-cell-public">kaggle.com/datasets/naufalhakimi04/trusted-inspection-cell-public</a>
 </div>
@@ -66,123 +65,142 @@
   </div>
   <div class="card">
     <h4>Summary</h4>
-    <p style="margin:0">A fixed camera inspects a board for missing screws and surface cracks/scratches. A <b>behaviour tree</b> runs the cell; deterministic checks handle image quality and screw presence; a local <b>Gemma 3 4B</b> model (Ollama, CPU, offline) only judges close-ups the tree chooses. On 26 unseen real photos the running system scores <b>85% accuracy with 0/16 defects shipped</b>, against 77% / 1 shipped for a trained classifier and 46% / 12 shipped for naive Gemma.</p>
+    <p style="margin:0">A fixed camera looks at a board and checks for missing screws, cracks and scratches. A <b>behaviour tree</b> controls every step. Simple fixed rules check the photo quality and whether each screw is there. A <b>Gemma 3 4B</b> AI model runs on the laptop itself (no internet) and is only asked about small close-ups. On 26 new real photos, our system was <b>85% correct and let 0 of 16 faulty boards through</b>. A trained classifier was 77% correct (1 let through), and Gemma used alone was 46% correct (12 let through).</p>
   </div>
 </div>
 
 <h2>1. GitHub repository</h2>
-<p>The repository contains the full system, the experiments that produce every number in this report, and the data. The README gives one-time setup and the commands to run the baseline; the main parts are:</p>
+<p>The repository holds the full system, the experiments behind every number in this report, and the data. The README explains the one-time setup and how to run the baseline.</p>
 <table>
-  <tr><th style="width:27%">Path</th><th>Contents</th></tr>
-  <tr><td><code>cell/</code></td><td>The inspection cell: behaviour tree (<code>tree.py</code>), part spec and regions (<code>spec.py</code>), screw-presence check (<code>presence.py</code>), image-quality gate, Gemma client, answer validator, audit log</td></tr>
-  <tr><td><code>experiments/</code>, <code>experiment.py</code></td><td>Dataset loader/generator, the three compared methods, report generator</td></tr>
-  <tr><td><code>data/</code>, <code>models/</code></td><td>Real photos (train/test), synthetic set, per-station calibration photos; fitted presence models (JSON)</td></tr>
-  <tr><td><code>results/</code></td><td>Generated reports, predictions (<code>.jsonl</code>), figures and run logs for the real and synthetic experiments</td></tr>
-  <tr><td><code>run.py</code>, <code>live.py</code>, <code>dashboard.py</code>, <code>tests/</code></td><td>Batch run, webcam station, operator dashboard (override, e-stop), safety tests (pytest)</td></tr>
+  <tr><th style="width:27%">Folder / file</th><th>What is inside</th></tr>
+  <tr><td><code>cell/</code></td><td>The inspection system: behaviour tree, part layout, screw check, photo-quality check, Gemma connection, answer checker, audit log</td></tr>
+  <tr><td><code>experiments/</code>, <code>experiment.py</code></td><td>Dataset tools, the three methods we compare, and the report generator</td></tr>
+  <tr><td><code>data/</code>, <code>models/</code></td><td>Real photos (train/test), synthetic images, camera calibration photos, and the saved screw-check models</td></tr>
+  <tr><td><code>results/</code>, <code>report/</code></td><td>Result reports, predictions and charts; the source files and figures of this progress report</td></tr>
+  <tr><td><code>tests/</code>, <code>.github/</code></td><td>36 safety tests, which GitHub runs automatically on Linux and Windows after every push</td></tr>
+  <tr><td><code>run.py</code>, <code>live.py</code>, <code>dashboard.py</code>, <code>demo/</code></td><td>Batch run, live webcam station, operator dashboard (override and e-stop), demo scripts for Linux and Windows</td></tr>
 </table>
-<pre>pip install -r requirements.txt                    # Python 3.12+, one time
-ollama pull gemma3:4b                              # local model, one time; offline afterwards
+<pre>pip install -r requirements.txt                    # one time (Python 3.12+)
+ollama pull gemma3:4b                              # one time; works offline after this
 python experiment.py --name real --train data/real/train --test data/real/test --part cardboard_board
-python -m pytest                                   # safety behaviour tests (no model needed)</pre>
-<p>Commit history at tag <code>progress-v1</code> (<code>git shortlog -sn progress-v1</code>): <span class="todo">[member: n commits, one line per member]</span>. Every member has commits in the repository.</p>
+python -m pytest                                   # safety tests, no AI model needed</pre>
+<p><b>Who did what in the repository.</b> Naufal set up the repository and pushed the first full version of the system, the experiments and the Kaggle notebook. Ali prepared the dataset: he built the test board, made the defects, took the photos and sorted them into training and test sets. Faiz added the report folder and six improvement commits, listed below. The full history can be seen with <code>git log progress-v1</code>.</p>
+<h3>1.1 Improvements made since the first version</h3>
+<table>
+  <tr><th style="width:28%">Change</th><th>Why it matters</th></tr>
+  <tr><td>Fixed the screw-check model file</td><td>The default model was saved before a third measurement was added, so the README's own test command crashed. It works again, and finds every missing screw in the 50 synthetic test photos.</td></tr>
+  <tr><td>Stricter answer checker</td><td>If Gemma answered "SCREW or EMPTY", the old code read it as "SCREW" (OK). Unclear answers like this now go to a person.</td></tr>
+  <tr><td>Model warm-up and <code>--timeout</code></td><td>On our 8 GB laptop the first AI call took about 158 s, so the first parts always timed out. The model now warms up before the first part arrives.</td></tr>
+  <tr><td>Error ranges in the results</td><td>The test set is small, so the results now show a 95% range for each number (Section 4.2).</td></tr>
+  <tr><td>Windows fixes and automatic tests</td><td>The report generator and one test failed on Windows; both are fixed. GitHub now runs every test after each push.</td></tr>
+</table>
 
 <h2>2. Dataset</h2>
 <h3>2.1 Source, size and classes</h3>
-<p>No public dataset matches our task (a known part, four fixed screw positions, drawn surface defects), so the group built its own. <b>Real set:</b> 40 photos of a 4-screw cardboard board taken with a fixed 1920×1080 webcam looking straight down over a taped outline, in room light, with the project data also published as a Kaggle dataset (link on page 1). Defects are made deliberately: one screw removed (each corner used), cracks drawn as dark zig-zags, scratches as thin pencil/pen lines; one dark and one blurry photo per split test the image gate. <b>Synthetic set:</b> 220 images (512×512) of a metal plate from <code>experiments/dataset.py</code>, varying position, lighting, background, plate colour, screw rotation, noise and defect placement, with different random seeds for training and test. <b>Station calibration set:</b> 15 extra webcam photos (8 good, 7 missing a screw at a known corner) used only to re-calibrate the presence check for a new camera. Labels come from the file name (<code>good_*</code>, <code>missing_screw_*</code>, ...).</p>
+<p>We could not find a public dataset that matches our task (one known part, four fixed screw positions, surface damage), so we made our own. This part of the work was done by Ali.</p>
+<ul>
+  <li><b>Real set:</b> 40 photos of a cardboard board with 4 screws. A 1920×1080 webcam was fixed above the board, looking straight down, with a taped outline so the board is always in the same place. Defects were made on purpose: one screw removed (each corner was used), cracks drawn as dark zig-zag lines, and scratches drawn as thin pencil or pen lines. One dark and one blurry photo in each set test the photo-quality check. The data is also published on Kaggle (link on page 1).</li>
+  <li><b>Synthetic set:</b> 220 computer-made images (512×512) of a metal plate. Position, lighting, background, colour, screw angle and defect placement change from image to image, with different random seeds for training and test.</li>
+  <li><b>Camera calibration set:</b> 15 extra photos (8 good, 7 with a missing screw), used only to re-tune the screw check when a new camera is used.</li>
+</ul>
+<p>Each label comes from the file name, for example <code>good_01.jpg</code> or <code>missing_screw_03.jpg</code>.</p>
 <table>
-  <tr><th>Class (expected decision)</th><th class="n">Real train</th><th class="n">Real val</th><th class="n">Real test</th><th class="n">Synthetic train</th><th class="n">Synthetic test</th></tr>
+  <tr><th>Class (correct decision)</th><th class="n">Real train</th><th class="n">Real val</th><th class="n">Real test</th><th class="n">Synthetic train</th><th class="n">Synthetic test</th></tr>
   <tr><td>good (PASS)</td><td class="n">4</td><td class="n">0</td><td class="n">8</td><td class="n">30</td><td class="n">25</td></tr>
   <tr><td>missing screw (REJECT)</td><td class="n">4</td><td class="n">0</td><td class="n">8</td><td class="n">30</td><td class="n">25</td></tr>
   <tr><td>crack (REJECT)</td><td class="n">2</td><td class="n">0</td><td class="n">4</td><td class="n">30</td><td class="n">25</td></tr>
   <tr><td>scratch (REJECT)</td><td class="n">2</td><td class="n">0</td><td class="n">4</td><td class="n">30</td><td class="n">25</td></tr>
-  <tr><td>dark image (REVIEW)</td><td class="n">1</td><td class="n">0</td><td class="n">1</td><td class="n">–</td><td class="n">–</td></tr>
-  <tr><td>blurry image (REVIEW)</td><td class="n">1</td><td class="n">0</td><td class="n">1</td><td class="n">–</td><td class="n">–</td></tr>
+  <tr><td>dark photo (REVIEW)</td><td class="n">1</td><td class="n">0</td><td class="n">1</td><td class="n">–</td><td class="n">–</td></tr>
+  <tr><td>blurry photo (REVIEW)</td><td class="n">1</td><td class="n">0</td><td class="n">1</td><td class="n">–</td><td class="n">–</td></tr>
   <tr><th>Total</th><th class="n">14</th><th class="n">0</th><th class="n">26</th><th class="n">120</th><th class="n">100</th></tr>
 </table>
-<p><b>Split.</b> Real photos were split by capture order, every third photo to training (14 train / 26 test), so each class appears in both sets and near-duplicate consecutive shots do not straddle the split. Everything that is fitted or chosen (presence-check model, image-quality limits, the trained baseline, the cardboard prompt) uses the training photos only; the test set was run once per system version. There is currently <b>no separate validation set</b>: with 14 training photos we tuned on the training set itself. Adding one is the first item of our Week 9–14 plan (Section 3.5).</p>
+<p><b>How we split the data.</b> The real photos were put in the order they were taken, and every third photo went to training (14 train, 26 test). This way every class appears in both sets, and two almost identical photos taken one after the other do not end up on both sides. Everything we tuned (the screw check, the photo-quality limits, the trained baseline and the cardboard prompt) used only the training photos. Each version of the system was run on the test set once. We do not have a separate validation set yet, because 14 training photos are too few to split again. Adding one is the first task in our Week 9–14 plan (Section 3.5).</p>
 
 <figure>
-  <img src="fig/fig_samples.png" style="width:100%">
-  <figcaption><b>Figure 1.</b> One training image per class. Top: real webcam photos (centre-cropped for display). Bottom: synthetic plates; the dark and blurry classes exist only in the real set.</figcaption>
+  <img src="fig/fig_samples.png" style="width:86%">
+  <figcaption><b>Figure 1.</b> One training image for each class. Top: real webcam photos (cropped for display). Bottom: synthetic plates. Dark and blurry photos exist only in the real set.</figcaption>
 </figure>
 
 <h3>2.2 Preprocessing</h3>
 <ul>
-  <li><b>Region extraction:</b> the part spec defines 4 screw boxes and 5 surface tiles as fractions of the frame (fixed camera and jig). For real photos each screw box has a search window and is re-centred on the screw or hole before cropping; all 160 real screw crops were checked visually and are centred.</li>
-  <li><b>Screw crops:</b> resampled to 96×96 for the presence features (centre/ring brightness ratio, edge detail, saturation difference), and upscaled to 360×360 for Gemma, which reads small features better at that size.</li>
-  <li><b>Quality measures:</b> mean grey level and Laplacian variance at a fixed 512 px so limits do not depend on camera resolution.</li>
-  <li><b>Baseline 1 input:</b> the whole image as 64×64 greyscale, normalised per image (zero mean, unit variance) so it learns shape, not exposure.</li>
+  <li><b>Cutting out regions:</b> the part layout gives 4 screw boxes and 5 surface areas. On real photos each screw box is moved slightly so the screw sits in the middle. We checked all 160 real screw crops by eye.</li>
+  <li><b>Screw crops:</b> shrunk to 96×96 for the screw check (centre brightness, edge detail, colour), and enlarged to 360×360 for Gemma, which sees small details better at that size.</li>
+  <li><b>Photo quality:</b> average brightness and sharpness, always measured at 512 px, so the limits do not depend on the camera.</li>
+  <li><b>Baseline 1 input:</b> the whole photo as a 64×64 greyscale image, normalised so it learns shapes rather than brightness.</li>
 </ul>
 
 <h3>2.3 Basic analysis</h3>
-<p><b>Balance.</b> The real test set is 62% defective (16/26), with good and missing-screw boards equally common; crack and scratch have only 4 test photos each, and the two bad-image classes have one each, so one error moves a class rate by 12–25 points. The synthetic set is balanced (25 per class in test).</p>
-<p><b>Image quality (Figure 2).</b> Normal photos sit in a tight band (mean brightness 148–162, sharpness 295–425). Two findings shaped the design: (1) the test "dark" photo has brightness 151, <i>above</i> the 142 limit, and is caught only by the sharpness limit, so the gate needs both measures; (2) one scratch photo falls below the sharpness limit and is wrongly sent to review. The limits come from a single dark and blurry training example each, which is a weak calibration.</p>
-<figure>
-  <img src="fig/fig_quality.png" style="width:78%">
-  <figcaption><b>Figure 2.</b> Brightness vs sharpness of all 40 real photos, measured with the cell's own quality gate; dashed lines are the calibrated limits.</figcaption>
+<p><b>Balance.</b> 16 of the 26 real test photos (62%) are faulty. Good and missing-screw boards are equally common, but there are only 4 crack and 4 scratch test photos, and one each of dark and blurry. So a single mistake changes a class score by 12–25 points. The synthetic test set is balanced (25 per class).</p>
+<div class="two" style="grid-template-columns:1fr 1.15fr">
+<div><p><b>Photo quality (Figure 2).</b> Normal photos stay in a narrow range (brightness 148–162, sharpness 295–424). We found two important things. First, the "dark" test photo has a brightness of 151, which is above the 142 limit, so only the sharpness limit catches it. This means the check needs both measures. Second, one scratch photo is below the sharpness limit and is wrongly sent to a person. Each limit was set from just one dark and one blurry training photo, which is not enough.</p></div>
+<figure style="margin-top:0">
+  <img src="fig/fig_quality.png" style="width:100%">
+  <figcaption><b>Figure 2.</b> Brightness against sharpness for all 40 real photos, measured by the system's own quality check. The dashed lines are the limits.</figcaption>
 </figure>
+</div>
 
 <h2>3. Proposed methodology</h2>
 <h3>3.1 Problem</h3>
-<p>End-of-line visual checks for missing fasteners and surface damage are still often done by eye. The task: given one top-down photo of a known part, decide <b>PASS</b> (good), <b>REJECT</b> (missing screw, crack or scratch) or <b>REVIEW</b> (photo unusable or system unsure). A shipped defect is the costly error, so the primary goal is zero escaped defects; false rejects only cost a re-check. The competition also requires the system to run on-device and to keep AI decisions verifiable, so a camera-to-cloud classifier is out of scope.</p>
+<p>In many factories, missing screws and surface damage are still checked by eye at the end of the line. Our task is to look at one photo taken from above and decide <b>PASS</b> (good), <b>REJECT</b> (missing screw, crack or scratch) or <b>REVIEW</b> (bad photo, or the system is not sure). Letting a faulty part through is the worst mistake, so our main goal is to let zero faulty parts through. Rejecting a good part only costs a re-check. The competition also asks for a system that runs on the device itself and whose AI decisions can be checked, so sending photos to a cloud service is not an option.</p>
 
-<h3>3.2 Baseline pipeline and reference baselines</h3>
+<h3>3.2 Baseline pipeline and comparison methods</h3>
 <figure>
-  <img src="fig/fig_pipeline.png" style="width:96%">
-  <figcaption><b>Figure 3.</b> Our running baseline pipeline (cell v2). A <code>py_trees</code> behaviour tree runs the steps; any failure falls through to human review. Gemma never controls the diverter: its free-text answer must contain a description and one allowed word (<code>SCREW</code>/<code>EMPTY</code> or <code>CLEAN</code>/<code>DAMAGED</code>), and fixed rules decide (one defect → REJECT; PASS only if every region is checked and OK).</figcaption>
+  <img src="fig/fig_pipeline.png" style="width:84%">
+  <figcaption><b>Figure 3.</b> Our current pipeline (version 2). A <code>py_trees</code> behaviour tree runs the steps, and if any step fails the part goes to a person. Gemma never moves anything. Its answer must describe what it sees and end with one allowed word (<code>SCREW</code>/<code>EMPTY</code> or <code>CLEAN</code>/<code>DAMAGED</code>). Fixed rules then make the decision: one defect means REJECT, and PASS only when every region was checked and is OK.</figcaption>
 </figure>
-<p>Two reference baselines run on the same test images: <b>B1, trained classifier</b>: logistic regression on 64×64 normalised pixels, the classic ML approach; <b>B2, naive Gemma</b>: the whole image and one question, trusting the model's stated confidence (our first design).</p>
+<p>We compare it with two simpler methods on the same test photos. <b>B1, trained classifier:</b> logistic regression on 64×64 pixels, the classic machine-learning approach. <b>B2, Gemma alone:</b> show Gemma the whole photo, ask one question and trust the confidence it gives. This was our first design.</p>
 
-<h3>3.3 Proposed improvement (Weeks 9–14) and justification</h3>
-<p>The error analysis in Section 4 shows where the baseline fails: <b>all 3 false rejects</b> (3/8 good boards) are Gemma flagging the "surface left" tile, which contains a real fold crease in the cardboard; and <b>a good board takes about 2.5 minutes</b> because Gemma is asked about all 9 regions on a CPU. Screw presence is already solved deterministically (8/8 empty holes found, 0/96 real screws called empty). We therefore propose a <b>deterministic line-evidence pre-filter with known-feature masks for the surface check</b>:</p>
+<h3>3.3 Proposed improvement for Weeks 9–14</h3>
+<p>The results in Section 4 show two weak points. First, <b>all 3 good boards that were wrongly rejected</b> were flagged in the "surface left" area, where the cardboard has a real fold line. Second, <b>a good board takes about 2.5 minutes</b>, because Gemma is asked about all 9 regions on a laptop CPU. The screw check already works without AI (8 of 8 empty holes found, 0 of 96 real screws called empty). So we plan to add <b>a simple line detector, with masks for known marks</b>, to the surface check:</p>
 <ol>
-  <li>For each surface tile, compute a cheap line-evidence score (oriented edge/ridge response of thin, dark, high-contrast strokes against the tile's own texture). Fit its threshold on training + validation photos, aiming for 100% defect recall.</li>
-  <li>Add <b>known features</b> to the part spec: masks for permanent marks such as the fold crease, learned from good boards. Evidence inside a mask is ignored.</li>
-  <li>Ask Gemma only about tiles with evidence; a tile with no evidence is CLEAN without an AI call. Gemma's DAMAGED must fall on the same tile as the evidence, otherwise the part goes to REVIEW.</li>
+  <li>For each surface area, measure how strongly it contains thin, dark, sharp lines compared with the normal cardboard texture. Set the limit on the training and validation photos so that no real defect is missed.</li>
+  <li>Add <b>known marks</b> to the part layout, such as the fold line, learned from good boards. Lines inside a known mark are ignored.</li>
+  <li>Ask Gemma only about areas where a line was found. Areas with no line are CLEAN without calling the AI. If Gemma says DAMAGED in a different area from the line, the part goes to a person.</li>
 </ol>
-<p><b>Why this improvement:</b> it targets the two measured weaknesses with one change. It moves another measurable question (is there a sharp line here?) to deterministic code, which worked for screw presence. It keeps Gemma for the open-ended judgement (crack or harmless mark?), and it removes most Gemma calls on good boards, which cuts latency. It cannot let a defect through unnoticed by design, because the rules stay unchanged and any disagreement goes to a human. <b>Expected outcome</b> (hypotheses to test, not results): false rejects ≤ 1/8, escaped defects still 0, good-board time under 60 s on the same laptop.</p>
+<p><b>Why this change:</b> one change fixes both weak points. It moves another measurable question ("is there a sharp line here?") to simple code, which already worked well for the screw check. Gemma is still used for the harder question (is it a crack or a harmless mark?), and most good boards will need far fewer AI calls, so checking is faster. It cannot let a defect slip through unseen, because the decision rules stay the same and any disagreement goes to a person. <b>What we hope to reach</b> (targets to test, not results yet): at most 1 of 8 good boards rejected, still 0 faulty parts let through, and a good board checked in under 60 s.</p>
 
 <h3>3.4 Evaluation metrics</h3>
 <table>
-  <tr><th style="width:30%">Metric</th><th>Definition</th><th style="width:18%">Target</th></tr>
-  <tr><td><b>Escaped-defect rate</b> (primary)</td><td>defective parts decided PASS ÷ defective parts</td><td>0% (must hold)</td></tr>
-  <tr><td>False-reject rate</td><td>good parts decided REJECT ÷ good parts</td><td>≤ 12.5% (1/8)</td></tr>
-  <tr><td>Accuracy</td><td>decisions equal to the expected decision (good→PASS, defect→REJECT, bad image→REVIEW)</td><td>≥ 90%</td></tr>
-  <tr><td>Review rate</td><td>parts sent to a human ÷ all parts (operator workload)</td><td>≤ 12%</td></tr>
-  <tr><td>Localisation accuracy</td><td>rejections whose flagged region contains the defect ÷ rejections</td><td>≥ 6/7, reported</td></tr>
-  <tr><td>Latency</td><td>seconds per board on a laptop CPU, by class</td><td>good board &lt; 60 s</td></tr>
+  <tr><th style="width:28%">Metric</th><th>Meaning</th><th style="width:18%">Target</th></tr>
+  <tr><td><b>Faulty parts let through</b> (main)</td><td>faulty parts decided PASS ÷ all faulty parts</td><td>0% (must hold)</td></tr>
+  <tr><td>Good parts rejected</td><td>good parts decided REJECT ÷ all good parts</td><td>≤ 12.5% (1/8)</td></tr>
+  <tr><td>Accuracy</td><td>decisions that match the correct decision</td><td>≥ 90%</td></tr>
+  <tr><td>Sent to a person</td><td>parts sent to REVIEW ÷ all parts (operator workload)</td><td>≤ 12%</td></tr>
+  <tr><td>Right place</td><td>rejections where the flagged area really contains the defect</td><td>≥ 6/7</td></tr>
+  <tr><td>Time</td><td>seconds per board on a laptop CPU</td><td>good board &lt; 60 s</td></tr>
 </table>
 
 <h3>3.5 Work plan, Weeks 9–14</h3>
 <table>
-  <tr><th style="width:10%">Week</th><th>Task</th><th style="width:26%">Deliverable</th></tr>
-  <tr><td>9</td><td>Capture about 60 more real photos, including real (not drawn) scratches and dents, extra dark/blurry/over-exposed shots and a second board; re-split into train / <b>validation</b> / test (≈50/20/30%)</td><td>Dataset v2 on Kaggle, split log</td></tr>
-  <tr><td>10</td><td>Implement the line-evidence score and known-feature masks; fit thresholds on train, check on validation</td><td><code>cell/surface.py</code> + unit tests</td></tr>
-  <tr><td>11</td><td>Integrate the pre-filter into the behaviour tree; re-calibrate quality limits on the larger set; ablation (pre-filter only / Gemma only / both) on validation</td><td>Ablation table</td></tr>
-  <tr><td>12</td><td>Single final run on the test set: all metrics in 3.4 against B1, B2 and cell v2; failure analysis with flagged-region images</td><td>Results report + figures</td></tr>
-  <tr><td>13</td><td>Robustness: model server down, timeouts, e-stop during inspection, new-camera re-calibration; latency profiling</td><td>Robustness table</td></tr>
-  <tr><td>14</td><td>Final Kaggle writeup/notebook update, demo video, final report and code freeze (tag <code>final-v1</code>)</td><td>Final submission</td></tr>
+  <tr><th style="width:9%">Week</th><th>Task</th><th style="width:25%">Output</th></tr>
+  <tr><td>9</td><td>Take about 60 more real photos, including real scratches and dents, more dark, blurry and over-bright photos, and a second board. Re-split into train, validation and test (about 50/20/30%).</td><td>Dataset v2 on Kaggle</td></tr>
+  <tr><td>10</td><td>Build the line detector and known-mark masks; tune on training, check on validation</td><td><code>cell/surface.py</code> + tests</td></tr>
+  <tr><td>11</td><td>Add it to the behaviour tree; re-tune the photo-quality limits; compare line detector only, Gemma only, and both</td><td>Comparison table</td></tr>
+  <tr><td>12</td><td>One final run on the test set with all metrics, against B1, B2 and version 2; study the mistakes</td><td>Results report + figures</td></tr>
+  <tr><td>13</td><td>Robustness: model server down, timeouts, e-stop during inspection, new camera; speed tests</td><td>Robustness table</td></tr>
+  <tr><td>14</td><td>Final Kaggle update, demo video, final report, code freeze (tag <code>final-v1</code>)</td><td>Final submission</td></tr>
 </table>
 
 <h2>4. Baseline results</h2>
 <h3>4.1 Kaggle submission</h3>
-<div class="note"><b>This competition has no leaderboard.</b> "Build with AI: Smart Automation, Robotics, and Vision" is a judged hackathon. Entries are scored by judges on a rubric (deterministic logic and AI handoffs 30, on-device deployment 25, industrial impact 25, writeup/demo 20), and there is no score to submit predictions against. Our submission, as team NOPAL, is a Kaggle Writeup with media gallery, public notebook, video and project link. Figure 4 shows it in place of a leaderboard entry, and Section 4.2 gives our measured scores against two baselines.</div>
+<div class="note"><b>This competition has no leaderboard.</b> "Build with AI: Smart Automation, Robotics, and Vision" is a judged hackathon. Judges score each entry on a rubric (deterministic logic and AI handoffs 30, on-device use 25, industrial impact 25, writeup and demo 20), so there is no score to submit predictions against. Our entry, as team NOPAL, is a Kaggle Writeup with a media gallery, public notebook, video and project link. Figure 4 shows it in place of a leaderboard entry, and Section 4.2 gives our measured results.</div>
 <figure>
-  <img src="fig/fig_kaggle.png" style="width:80%">
-  <figcaption><b>Figure 4.</b> Our Kaggle entry: team <b>NOPAL</b> (all three members) and the Writeup "Trusted Inspection Cell" in the competition (screenshot taken 13 Nov 2026, before final submission; the competition closes 14 Nov 2026).</figcaption>
+  <img src="fig/fig_kaggle.png" style="width:50%">
+  <figcaption><b>Figure 4.</b> Our Kaggle entry: team NOPAL (all three members) and the Writeup "Trusted Inspection Cell" (screenshot taken on 13 Nov 2026, before the final submission; the competition closed on 14 Nov 2026).</figcaption>
 </figure>
 
-<h3>4.2 Results on real photos (26 unseen test images, laptop CPU)</h3>
+<h3>4.2 Results on real photos (26 new test photos, laptop CPU)</h3>
 <table>
-  <tr><th>Method</th><th class="n">Accuracy</th><th class="n">Escaped defects ↓</th><th class="n">False rejects ↓</th><th class="n">Sent to review</th><th class="n">Time / board</th></tr>
-  <tr><td>B1: trained classifier (logistic regression)</td><td class="n">77% (20/26)</td><td class="n">6% (1/16)</td><td class="n">50% (4/8)</td><td class="n">4% (1/26)</td><td class="n">&lt; 0.1 s</td></tr>
-  <tr><td>B2: naive Gemma (whole image)</td><td class="n">46% (12/26)</td><td class="n">75% (12/16)</td><td class="n">0% (0/8)</td><td class="n">0% (0/26)</td><td class="n">17.8 s</td></tr>
-  <tr><td class="best">Ours: inspection cell v2 (running baseline)</td><td class="n best">85% (22/26)</td><td class="n best">0% (0/16)</td><td class="n">38% (3/8)</td><td class="n">12% (3/26)</td><td class="n">72.6 s</td></tr>
+  <tr><th>Method</th><th class="n">Accuracy</th><th class="n">Faulty let through ↓</th><th class="n">Good rejected ↓</th><th class="n">Sent to person</th><th class="n">Time / board</th></tr>
+  <tr><td>B1: trained classifier</td><td class="n">77% (20/26)</td><td class="n">6% (1/16)</td><td class="n">50% (4/8)</td><td class="n">4% (1/26)</td><td class="n">&lt; 0.1 s</td></tr>
+  <tr><td>B2: Gemma alone (whole photo)</td><td class="n">46% (12/26)</td><td class="n">75% (12/16)</td><td class="n">0% (0/8)</td><td class="n">0% (0/26)</td><td class="n">17.8 s</td></tr>
+  <tr><td class="best">Ours: inspection cell v2</td><td class="n best">85% (22/26)</td><td class="n best">0% (0/16)</td><td class="n">38% (3/8)</td><td class="n">12% (3/26)</td><td class="n">72.6 s</td></tr>
 </table>
+<p><b>How sure are we?</b> The test set is small, so each number could be different on new boards. The 95% ranges for our system are: accuracy 66–94%, faulty let through 0–19%, and good rejected 14–69%. For Gemma alone, faulty let through is 51–90%. So "0 of 16 let through" means none were seen, not that it can never happen.</p>
 <div class="two" style="grid-template-columns:1.5fr 1fr">
 <figure style="margin-top:0">
   <img src="fig/fig_comparison.png" style="width:100%">
-  <figcaption><b>Figure 5.</b> Real-photo results, % of test images (generated by <code>experiment.py</code>).</figcaption>
+  <figcaption><b>Figure 5.</b> Real-photo results, as % of test photos (made by <code>experiment.py</code>).</figcaption>
 </figure>
 <div>
 <table style="margin-top:0">
@@ -193,27 +211,26 @@ python -m pytest                                   # safety behaviour tests (no 
   <tr><td>scratch (4)</td><td class="n">0</td><td class="n">3</td><td class="n">1</td></tr>
   <tr><td>dark (1) / blurry (1)</td><td class="n">0</td><td class="n">0</td><td class="n">2</td></tr>
 </table>
-<p class="small">Decisions of our cell by true label. The one scratch in REVIEW is the photo the quality gate wrongly called blurry (Fig. 2).</p>
+<p class="small">Our system's decisions for each true label. The one scratch sent to REVIEW is the photo that was wrongly called blurry (Figure 2).</p>
 </div>
 </div>
-<p><b>Reading the results.</b> B2 shows the risk of a small VLM used naively: it passed all 8 missing screws and all 4 scratches, each at a stated "0.95 confidence". B1 is fast but rejects half the good boards. Our cell shipped no defect. Every missing screw was found by the deterministic presence check at the correct corner in 0.1 s, and Gemma's surface flags landed on the drawn defect in 6 of 7 rejections. On the synthetic set (40 shared test images) the same design reached <b>95% accuracy with 0/30 escaped defects</b>, against 65% and 25% for B1 and B2.</p>
-
+<p><b>What the results show.</b> B2 shows how risky a small AI model is when it is used on its own: it passed all 8 missing screws and all 4 scratches, each time saying it was "0.95 confident". B1 is fast but rejects half of the good boards. Our system let no faulty board through. The screw check found every missing screw in the right corner in 0.1 s, and Gemma's surface flags landed on the drawn defect in 6 of 7 rejections. On the synthetic set (40 shared test images), the same design reached <b>95% accuracy with 0 of 30 faulty parts let through</b>, compared with 65% for B1 and 25% for B2.</p>
 <figure>
-  <img src="fig/fig_flagged.jpg" style="width:100%">
-  <figcaption><b>Figure 6.</b> The tile Gemma flagged (red) on surface rejections. Crack and scratch tiles contain the drawn defect; on the three good boards (second row: good_03, good_05, good_11) the flagged tile is "surface left", which holds a real fold crease: the error that motivates our improvement.</figcaption>
+  <img src="fig/fig_flagged.jpg" style="width:88%">
+  <figcaption><b>Figure 6.</b> The area Gemma flagged (red) when it rejected a surface. The crack and scratch areas contain the drawn defect. On the three good boards (second row: good_03, good_05, good_11), it flagged "surface left", which has a real fold line. This is the mistake our improvement targets.</figcaption>
 </figure>
 
-<h3>4.3 Development history and robustness</h3>
-<p>Version 1 of the cell reused the surface prompt written for metal plates and rejected all 8 good boards (65% accuracy, still 0/16 escaped); a cardboard-specific prompt chosen on training photos only produced v2. Earlier, Gemma reading screws directly called rotated screws empty, so screw presence was moved to the deterministic check. Failures were exercised for real. Ollama was killed by the operating system for running out of memory twice (fixed with <code>num_ctx=2048</code> and unloading every 20 calls). On a 7.7 GB laptop close-ups took 12–238 s, so the first calls exceeded the 120 s limit. In both cases the circuit breaker stopped calling the model and every part went to human review: no part was passed or rejected without a working check.</p>
+<h3>4.3 What we learned and how the system handles faults</h3>
+<p>Version 1 used a surface prompt written for metal plates and rejected all 8 good boards (65% accuracy, but still 0 of 16 faulty boards let through). A prompt written for cardboard, chosen using training photos only, gave version 2. Before that, Gemma checked the screws itself but called turned screws "empty", so the screw check was moved to simple code. We also tested faults for real. Ollama ran out of memory twice; we fixed this by limiting its memory and restarting it every 20 calls. On an 8 GB laptop each AI call took 12–238 s, so the first calls went over the 120 s limit. In both cases the system stopped calling the model and sent every part to a person. No part was passed or rejected without a working check. These cases led to the warm-up and timeout improvements in Section 1.1.</p>
 
 <h2>5. Member contribution declaration</h2>
-<p>We declare that the work in this report and repository is our own, that the contributions below are accurate, and that every member has commits in the repository at tag <code>progress-v1</code>.</p>
-<table class="sig">
+<p>We declare that the work in this report and repository is our own, that the contributions below are correct, and that every member has commits in the repository at tag <code>progress-v1</code>.</p>
+<table class="sig keep">
   <tr><th style="width:21%">Name</th><th style="width:10%">Matric no.</th><th>Contribution</th><th style="width:19%">Signature</th><th style="width:10%">Date</th></tr>
   <tr><td>Muhammad Naufal Hakimi bin Irwan Affandi</td><td>2313141</td><td style="font-size:8pt">Baselines B1 and B2; experiment runner and report generator; real and synthetic experiments with error analysis; safety tests; Kaggle notebook and Writeup; GitHub repository, README and <code>progress-v1</code> tag</td><td></td><td></td></tr>
-  <tr><td>Ali Ridha bin Muhammad Aminudin</td><td>2316137</td><td style="font-size:8pt">Real dataset (board, defects, 40 photos + 15 calibration photos, train/test split); synthetic dataset generator; Kaggle dataset; demo video</td><td></td><td></td></tr>
-  <tr><td>Muhammad Faiz Izwan bin Nor Effendi</td><td>2313509</td><td style="font-size:8pt">System architecture (behaviour tree); part spec and region extraction; screw-presence check; image-quality gate; Gemma integration; validator and decision rules; prompt development; operator dashboard; live webcam station; progress report</td><td></td><td></td></tr>
-  </table>
+  <tr><td>Ali Ridha bin Muhammad Aminudin</td><td>2316137</td><td style="font-size:8pt">Real dataset (test board, defects, 40 photos + 15 calibration photos, train/test split); synthetic dataset generator; Kaggle dataset; demo video</td><td></td><td></td></tr>
+  <tr><td>Muhammad Faiz Izwan bin Nor Effendi</td><td>2313509</td><td style="font-size:8pt">System design (behaviour tree); part layout and region cropping; screw check; photo-quality check; Gemma connection; answer checker and decision rules; prompt development; operator dashboard; live webcam station; repository improvements and automatic tests; progress report</td><td></td><td></td></tr>
+</table>
 <p class="small"><b>References.</b> [1] Gemma Team, "Gemma 3 Technical Report", Google DeepMind, 2025. [2] py_trees: behaviour trees in Python, splintered-reality/py_trees. [3] Ollama: local LLM runtime, ollama.com. [4] Kaggle, "Build with AI: Smart Automation, Robotics, and Vision", GDG Windsor, 2026.</p>
 
 </body>
