@@ -23,6 +23,7 @@ from PIL import Image
 from .spec import Region, locate
 
 SIZE = 96  # crops are resampled so the features don't depend on camera resolution
+N_FEATURES = 3  # centre_ratio, centre_detail, centre_colour (append new ones, never reorder)
 
 
 def region_crop(image_path: Path, region: Region) -> tuple[np.ndarray, np.ndarray]:
@@ -62,7 +63,11 @@ class PresenceModel:
     n_train_crops: int | None = None
 
     def p_screw(self, image_path: Path, region: Region) -> float:
-        z = (features(image_path, region) - np.array(self.mean)) / np.array(self.scale)
+        # Features are only ever appended (centre_colour came last, for cardboard), so a model
+        # fitted on fewer features uses the first ones. models/presence.json and the synthetic
+        # experiment's model are 2-feature models; without this, run.py's default crashed.
+        f = features(image_path, region)[: len(self.weights)]
+        z = (f - np.array(self.mean)) / np.array(self.scale)
         return float(1 / (1 + np.exp(-(z @ np.array(self.weights) + self.bias))))
 
     def check(self, image_path: Path, region: Region) -> tuple[str, float]:
@@ -75,11 +80,15 @@ class PresenceModel:
 
     def save(self, path: Path) -> None:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
-        Path(path).write_text(json.dumps(asdict(self), indent=2))
+        Path(path).write_text(json.dumps(asdict(self), indent=2), encoding="utf-8")
 
     @classmethod
     def load(cls, path: Path) -> "PresenceModel":
-        d = json.loads(Path(path).read_text())
+        d = json.loads(Path(path).read_text(encoding="utf-8"))
+        n = len(d["weights"])
+        if not (len(d["mean"]) == len(d["scale"]) == n) or not 1 <= n <= N_FEATURES:
+            raise ValueError(f"{path}: presence model has {n} weights, {len(d['mean'])} means, "
+                             f"{len(d['scale'])} scales; expected 1-{N_FEATURES} of each, all equal")
         return cls(**{**d, "weights": tuple(d["weights"]), "mean": tuple(d["mean"]), "scale": tuple(d["scale"])})
 
 
