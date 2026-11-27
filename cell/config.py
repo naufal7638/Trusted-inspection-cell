@@ -8,7 +8,8 @@ class CellConfig:
     # Local model served by Ollama. Nothing leaves this machine.
     model: str = "gemma3:4b"
     ollama_url: str = "http://localhost:11434"
-    # Per region. CPU-only inference on a 4B vision model takes ~15-20 s per close-up.
+    # Per region. CPU-only inference on a 4B vision model takes ~15-20 s per close-up with
+    # enough RAM; on a 7.7 GB laptop we measured 12-238 s (it swaps), so use run.py --timeout 600.
     vlm_timeout_s: float = 120.0
     # Our prompts are ~400 tokens. Ollama's default context reserves far more memory
     # (the model grew to 7.3 GB and was OOM-killed on a 14 GB laptop).

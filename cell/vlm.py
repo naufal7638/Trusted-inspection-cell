@@ -42,6 +42,36 @@ class OllamaVLM:
     def name(self) -> str:
         return f"ollama:{self.cfg.model}"
 
+    def warm_up(self, timeout_s: float = 900.0) -> float:
+        """Load the model and run its vision encoder once, before the first part arrives.
+
+        Measured on a 7.7 GB CPU-only laptop: the first image call took ~158 s, later calls
+        12-238 s. Without a warm-up the first parts hit the per-region timeout, three in a row
+        trip the circuit breaker, and the line starts in degraded mode. Returns the seconds it
+        took; raises VLMError if the model cannot be reached or loaded."""
+        import io
+        import time
+
+        from PIL import Image
+
+        buf = io.BytesIO()
+        Image.new("RGB", (64, 64), (150, 155, 165)).save(buf, "PNG")
+        body = {
+            "model": self.cfg.model,
+            "messages": [{"role": "user", "content": "Describe this image in five words.",
+                          "images": [base64.b64encode(buf.getvalue()).decode()]}],
+            "stream": False,
+            "keep_alive": "30m",
+            "options": {"temperature": 0, "num_ctx": self.cfg.num_ctx},
+        }
+        t0 = time.monotonic()
+        try:
+            r = requests.post(f"{self.cfg.ollama_url}/api/chat", json=body, timeout=timeout_s)
+            r.raise_for_status()
+        except requests.RequestException as e:
+            raise VLMError(f"model warm-up failed: {e}")
+        return time.monotonic() - t0
+
     def inspect(self, image_path: Path, region: Region) -> str:
         image_b64 = base64.b64encode(crop(image_path, region)).decode()
         self.calls += 1

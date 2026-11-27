@@ -34,10 +34,13 @@ def main() -> int:
     ap.add_argument("--model", default=CellConfig.model, help="Ollama model name")
     ap.add_argument("--part", default="synthetic_plate", choices=sorted(SPECS), help="which part spec to inspect against")
     ap.add_argument("--presence", help="presence model JSON (default: models/presence.json)")
+    ap.add_argument("--timeout", type=float, default=CellConfig.vlm_timeout_s,
+                    help="seconds to wait per close-up (raise it on slow or low-RAM CPUs, e.g. 600)")
+    ap.add_argument("--no-warmup", action="store_true", help="skip the model warm-up at start-up")
     ap.add_argument("--show-tree", action="store_true", help="print the tree with node status after each part")
     args = ap.parse_args()
 
-    cfg = replace(CellConfig(), model=args.model, **PART_QUALITY[args.part])
+    cfg = replace(CellConfig(), model=args.model, vlm_timeout_s=args.timeout, **PART_QUALITY[args.part])
     runtime = Path(cfg.runtime_dir)
     source = (
         WebcamSource(runtime / "captures", max_parts=args.parts) if args.webcam else FolderSource(args.source)
@@ -51,7 +54,16 @@ def main() -> int:
     tree = build_tree(cell)
 
     print(py_trees.display.unicode_tree(tree.root))
-    print(f"model: {vlm.name}   run: {cell.run_id}\n")
+    print(f"model: {vlm.name}   run: {cell.run_id}")
+    if hasattr(vlm, "warm_up") and not args.no_warmup:
+        # Start-up check before any part arrives: the first image call is far slower than the
+        # rest. If it fails the line still runs safely; parts go to human review until it answers.
+        print("warming up the model (the first image call is slow on a CPU)...", flush=True)
+        try:
+            print(f"model ready in {vlm.warm_up():.0f}s")
+        except Exception as e:
+            print(f"  ! warm-up failed ({e}); parts will go to human review until the model answers")
+    print()
 
     counts: dict[str, int] = {}
     while cell.stopped is None:
