@@ -1,0 +1,27 @@
+# Runs the safety-behaviour tests on every push and pull request.
+# They use the mock model and the shipped presence models, so no Ollama or GPU is needed.
+name: tests
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  pytest:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]   # the team develops on Windows; judges may run Linux
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: pip install -r requirements.txt
+      - name: Safety tests
+        run: python -m pytest -q
+      - name: Dry run of the line (mock model, README command)
+        run: python run.py --source samples --mock --no-warmup

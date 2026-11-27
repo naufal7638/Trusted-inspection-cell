@@ -69,7 +69,9 @@ look and whether a screw is there, the model must describe before it answers, an
 is only OK when both the presence check and the model agree.
 
 Cost: ~15-20 s per close-up on a laptop CPU, up to 9 per part (a defect stops the check
-early). A GPU or edge accelerator brings this to seconds.
+early). A GPU or edge accelerator brings this to seconds. On a 7.7 GB laptop a close-up took
+12-238 s (the model swaps to disk): use `run.py --timeout 600` there. `run.py` warms the model up
+before the first part (the first image call is the slowest), so the first parts don't time out.
 
 ## What can go wrong
 
@@ -97,7 +99,8 @@ Setup (one time): install [Ollama](https://ollama.com), `ollama pull gemma3:4b`,
 .venv/bin/python run.py --source samples         # real run with local Gemma
 .venv/bin/streamlit run dashboard.py             # operator dashboard: live view, review queue, overrides, e-stop
 .venv/bin/python review.py                       # same review queue, from the terminal
-.venv/bin/python -m pytest                       # safety behaviour tests
+.venv/bin/python -m pytest                       # safety behaviour tests (also run by GitHub Actions on every push)
+.venv/bin/python -m experiments.report results/real   # rebuild a report (with 95% intervals) from saved predictions
 ```
 
 ## Experiment (baselines vs ours)
@@ -136,7 +139,7 @@ those photos only ([data/live_calib](data/live_calib)) and prints a leave-one-ou
 test-set models are not changed. Gemma needs mains power on a laptop: on battery a crop can exceed
 the 120 s timeout (the part then goes to a human).
 
-Demo helpers for the video: [demo/demo.sh](demo/demo.sh) and [demo/VIDEO_SCRIPT.md](demo/VIDEO_SCRIPT.md).
+Demo helpers for the video: [demo/demo.sh](demo/demo.sh) (Linux/macOS), [demo/demo.ps1](demo/demo.ps1) (Windows) and [demo/VIDEO_SCRIPT.md](demo/VIDEO_SCRIPT.md).
 
 Camera setup: region positions assume the part sits in the same place in every frame
 (a jig or printed outline under a fixed camera).
