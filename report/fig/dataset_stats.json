@@ -1,0 +1,335 @@
+{
+ "real_train": {
+  "n": 14,
+  "per_class": {
+   "blurry": 1,
+   "crack": 2,
+   "dark": 1,
+   "good": 4,
+   "missing_screw": 4,
+   "scratch": 2
+  },
+  "size": [
+   1920,
+   1080
+  ]
+ },
+ "real_test": {
+  "n": 26,
+  "per_class": {
+   "blurry": 1,
+   "crack": 4,
+   "dark": 1,
+   "good": 8,
+   "missing_screw": 8,
+   "scratch": 4
+  },
+  "size": [
+   1920,
+   1080
+  ]
+ },
+ "synthetic_train": {
+  "n": 120,
+  "per_class": {
+   "crack": 30,
+   "good": 30,
+   "missing_screw": 30,
+   "scratch": 30
+  },
+  "size": [
+   512,
+   512
+  ]
+ },
+ "synthetic_test": {
+  "n": 100,
+  "per_class": {
+   "crack": 25,
+   "good": 25,
+   "missing_screw": 25,
+   "scratch": 25
+  },
+  "size": [
+   512,
+   512
+  ]
+ },
+ "live_calib": {
+  "n": 15
+ },
+ "real_quality": [
+  {
+   "split": "train",
+   "label": "blurry",
+   "brightness": 157.64553493923611,
+   "sharpness": 137.17248440235852
+  },
+  {
+   "split": "train",
+   "label": "crack",
+   "brightness": 149.57618543836804,
+   "sharpness": 358.6933863670159
+  },
+  {
+   "split": "train",
+   "label": "crack",
+   "brightness": 160.09796820746527,
+   "sharpness": 372.64939649519386
+  },
+  {
+   "split": "train",
+   "label": "dark",
+   "brightness": 134.43051486545139,
+   "sharpness": 147.50447200073836
+  },
+  {
+   "split": "train",
+   "label": "good",
+   "brightness": 159.66036648220486,
+   "sharpness": 352.1009567920297
+  },
+  {
+   "split": "train",
+   "label": "good",
+   "brightness": 161.521728515625,
+   "sharpness": 389.4902969193208
+  },
+  {
+   "split": "train",
+   "label": "good",
+   "brightness": 153.86869303385416,
+   "sharpness": 348.0801228018734
+  },
+  {
+   "split": "train",
+   "label": "good",
+   "brightness": 160.2545369466146,
+   "sharpness": 389.03335791244353
+  },
+  {
+   "split": "train",
+   "label": "missing_screw",
+   "brightness": 160.14980740017361,
+   "sharpness": 360.85483759551926
+  },
+  {
+   "split": "train",
+   "label": "missing_screw",
+   "brightness": 151.9150187174479,
+   "sharpness": 322.09394512720377
+  },
+  {
+   "split": "train",
+   "label": "missing_screw",
+   "brightness": 159.74195692274304,
+   "sharpness": 332.43956527227675
+  },
+  {
+   "split": "train",
+   "label": "missing_screw",
+   "brightness": 158.64783393012152,
+   "sharpness": 370.2019889382535
+  },
+  {
+   "split": "train",
+   "label": "scratch",
+   "brightness": 160.6971638997396,
+   "sharpness": 342.7192095744932
+  },
+  {
+   "split": "train",
+   "label": "scratch",
+   "brightness": 159.33736843532986,
+   "sharpness": 335.1730911932065
+  },
+  {
+   "split": "test",
+   "label": "blurry",
+   "brightness": 157.33627658420139,
+   "sharpness": 201.2169123695903
+  },
+  {
+   "split": "test",
+   "label": "crack",
+   "brightness": 157.9892374674479,
+   "sharpness": 386.20938972376945
+  },
+  {
+   "split": "test",
+   "label": "crack",
+   "brightness": 158.46158175998264,
+   "sharpness": 416.7015965302526
+  },
+  {
+   "split": "test",
+   "label": "crack",
+   "brightness": 159.34893120659723,
+   "sharpness": 424.29607020106226
+  },
+  {
+   "split": "test",
+   "label": "crack",
+   "brightness": 159.8209974500868,
+   "sharpness": 383.92424597933075
+  },
+  {
+   "split": "test",
+   "label": "dark",
+   "brightness": 151.3804728190104,
+   "sharpness": 126.90737689782303
+  },
+  {
+   "split": "test",
+   "label": "good",
+   "brightness": 147.76230197482639,
+   "sharpness": 403.958079817441
+  },
+  {
+   "split": "test",
+   "label": "good",
+   "brightness": 154.41492377387152,
+   "sharpness": 347.52838856314725
+  },
+  {
+   "split": "test",
+   "label": "good",
+   "brightness": 160.0685560438368,
+   "sharpness": 351.24250778481377
+  },
+  {
+   "split": "test",
+   "label": "good",
+   "brightness": 157.94538031684027,
+   "sharpness": 326.5259697046124
+  },
+  {
+   "split": "test",
+   "label": "good",
+   "brightness": 160.13372802734375,
+   "sharpness": 336.91774901495825
+  },
+  {
+   "split": "test",
+   "label": "good",
+   "brightness": 161.15302191840277,
+   "sharpness": 351.77881554130903
+  },
+  {
+   "split": "test",
+   "label": "good",
+   "brightness": 153.8602769639757,
+   "sharpness": 341.15518193751353
+  },
+  {
+   "split": "test",
+   "label": "good",
+   "brightness": 154.13211398654514,
+   "sharpness": 371.7321709834515
+  },
+  {
+   "split": "test",
+   "label": "missing_screw",
+   "brightness": 153.9529554578993,
+   "sharpness": 323.5139406699357
+  },
+  {
+   "split": "test",
+   "label": "missing_screw",
+   "brightness": 160.00203450520834,
+   "sharpness": 315.9608032073266
+  },
+  {
+   "split": "test",
+   "label": "missing_screw",
+   "brightness": 160.21045600043402,
+   "sharpness": 317.71270096935115
+  },
+  {
+   "split": "test",
+   "label": "missing_screw",
+   "brightness": 159.55267333984375,
+   "sharpness": 368.4206188546467
+  },
+  {
+   "split": "test",
+   "label": "missing_screw",
+   "brightness": 159.53864203559027,
+   "sharpness": 298.4641227252394
+  },
+  {
+   "split": "test",
+   "label": "missing_screw",
+   "brightness": 158.9381849500868,
+   "sharpness": 310.9511926460403
+  },
+  {
+   "split": "test",
+   "label": "missing_screw",
+   "brightness": 158.93075222439236,
+   "sharpness": 324.33930192829376
+  },
+  {
+   "split": "test",
+   "label": "missing_screw",
+   "brightness": 153.17301432291666,
+   "sharpness": 294.73129088638274
+  },
+  {
+   "split": "test",
+   "label": "scratch",
+   "brightness": 160.31216091579861,
+   "sharpness": 352.64738088881916
+  },
+  {
+   "split": "test",
+   "label": "scratch",
+   "brightness": 159.96634928385416,
+   "sharpness": 176.50633525036892
+  },
+  {
+   "split": "test",
+   "label": "scratch",
+   "brightness": 158.34039984809027,
+   "sharpness": 335.5782764335422
+  },
+  {
+   "split": "test",
+   "label": "scratch",
+   "brightness": 158.48345947265625,
+   "sharpness": 363.3025774279761
+  }
+ ],
+ "real_quality_summary": {
+  "good": {
+   "n": 12,
+   "brightness_mean": 157.1,
+   "sharpness_mean": 359.1
+  },
+  "missing_screw": {
+   "n": 12,
+   "brightness_mean": 157.9,
+   "sharpness_mean": 328.3
+  },
+  "crack": {
+   "n": 6,
+   "brightness_mean": 157.5,
+   "sharpness_mean": 390.4
+  },
+  "scratch": {
+   "n": 6,
+   "brightness_mean": 159.5,
+   "sharpness_mean": 317.7
+  },
+  "dark": {
+   "n": 2,
+   "brightness_mean": 142.9,
+   "sharpness_mean": 137.2
+  },
+  "blurry": {
+   "n": 2,
+   "brightness_mean": 157.5,
+   "sharpness_mean": 169.2
+  }
+ }
+}
